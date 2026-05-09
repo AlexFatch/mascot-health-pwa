@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f4c35">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="description" content="Student health resource portal for HIV and pregnancy prevention">
+    <title>MASCOT Health | Student Portal</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: { 50:'#e8f5ee', 100:'#c3e6d1', 200:'#9dd7b4', 300:'#6ec398', 400:'#47b37f', 500:'#2da46b', 600:'#0f4c35', 700:'#0a3826', 800:'#062419', 900:'#03120d' },
+              stealth: { bg:'#f8f7f4', nav:'#ffffff', text:'#2d2d2d', muted:'#888', accent:'#4a6fa5' },
+            },
+            fontFamily: { sora:['Sora','sans-serif'], grotesk:['Space Grotesk','sans-serif'] },
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --brand-primary: #0f4c35;
+        --brand-accent: #2da46b;
+        --brand-light: #e8f5ee;
+        --nav-height: 64px;
+        --header-height: 60px;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; overflow: hidden; }
+      body {
+        font-family: 'Sora', sans-serif;
+        background: #f0f7f3;
+        color: #1a2e22;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      /* Stealth mode */
+      body.stealth { background: #f8f7f4; color: #2d2d2d; }
+      body.stealth .brand-element { display: none !important; }
+      body.stealth .stealth-element { display: flex !important; }
+      body.stealth #topBar { background: #ffffff; border-bottom: 1px solid #e5e5e5; }
+      body.stealth #bottomNav { background: #ffffff; border-top: 1px solid #e5e5e5; }
+      body.stealth .nav-icon-active { color: #4a6fa5 !important; }
+      body.stealth .primary-btn { background: #4a6fa5 !important; }
+
+      /* App shell */
+      #topBar {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+        height: var(--header-height);
+        background: var(--brand-primary);
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 0 16px;
+        transition: background 0.3s, border 0.3s;
+      }
+      #mainContent {
+        position: fixed;
+        top: var(--header-height);
+        bottom: var(--nav-height);
+        left: 0; right: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #bottomNav {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+        height: var(--nav-height);
+        background: #fff;
+        border-top: 1px solid #e2ede7;
+        display: flex;
+        transition: background 0.3s;
+      }
+      .nav-btn {
+        flex: 1; display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 3px; cursor: pointer; border: none;
+        background: transparent; color: #9eb5a7;
+        font-size: 10px; font-family: 'Sora', sans-serif;
+        transition: color 0.2s;
+        padding: 0;
+      }
+      .nav-btn svg { width: 22px; height: 22px; }
+      .nav-btn.active { color: var(--brand-primary); }
+      body.stealth .nav-btn.active { color: #4a6fa5; }
+
+      /* Panels */
+      .panel { display: none; min-height: 100%; padding: 20px; }
+      .panel.active { display: block; }
+
+
+  /* Cards & sections */
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(15,76,53,0.06);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .section-header {
+    font-size: 18px; font-weight: 600;
+    margin-bottom: 16px; color: #1a2e22;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 12px 24px; border-radius: 12px;
+    border: none; cursor: pointer; font-weight: 600;
+    font-family: 'Sora', sans-serif; font-size: 14px;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--brand-primary); color: #fff;
+  }
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-secondary {
+    background: #f0f7f3; color: var(--brand-primary);
+    border: 1.5px solid var(--brand-accent);
+  }
+
+  /* Offline banner */
+  #offlineBanner {
+    display: none;
+    background: #ff8f00; color: #fff;
+    text-align: center; padding: 8px;
+    font-size: 12px; font-weight: 500;
+    position: fixed; top: var(--header-height); left: 0; right: 0; z-index: 99;
+  }
+  body.offline #offlineBanner { display: block; }
+  body.offline #mainContent { top: calc(var(--header-height) + 28px); }
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div id="offlineBanner">⚡ Offline mode — showing cached content</div>
+
+<!-- TOP BAR -->
+<header id="topBar">
+  <div class="brand-element flex items-center gap-2">
+    <div style="width:32px;height:32px;background:rgba(255,255,255,0.15);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <div style="color:#fff;font-size:14px;font-weight:600;line-height:1.1;">MASCOT Health</div>
+      <div style="color:rgba(255,255,255,0.6);font-size:10px;line-height:1;">Student Portal</div>
+    </div>
+  </div>
+
+  <div class="stealth-element hidden items-center gap-2">
+    <div style="width:32px;height:32px;background:#e8edf5;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4a6fa5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <div style="color:#2d2d2d;font-size:14px;font-weight:600;line-height:1.1;">Study Planner</div>
+      <div style="color:#888;font-size:10px;line-height:1;">Academic Tools</div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button onclick="toggleStealth()" style="background:rgba(255,255,255,0.15);border:none;border-radius:8px;color:#fff;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;" title="Toggle Privacy Mode">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<div id="mainContent">
+  <!-- HOME PANEL -->
+  <div id="homePanel" class="panel active">
+    <div style="text-align:center;margin-bottom:32px;padding-top:20px;">
+      <div style="font-size:48px;margin-bottom:12px;">🏥</div>
+      <h1 style="font-size:24px;font-weight:700;margin:0 0 8px 0;">Your Health Matters</h1>
+      <p style="color:#666;font-size:14px;margin:0;">Get discreet access to prevention resources and commodities</p>
+    </div>
+
+    <div class="card">
+      <div style="font-size:28px;margin-bottom:12px;">📚 Learn</div>
+      <div style="font-size:14px;color:#666;margin-bottom:12px;">Explore HIV, pregnancy, and STI prevention methods</div>
+      <button class="btn btn-primary" onclick="switchPanel('libraryPanel')" style="width:100%;">Browse Resources</button>
+    </div>
+
+    <div class="card">
+      <div style="font-size:28px;margin-bottom:12px;">🎯 Decide</div>
+      <div style="font-size:14px;color:#666;margin-bottom:12px;">Get a personalized action plan based on your situation</div>
+      <button class="btn btn-primary" onclick="switchPanel('hubPanel')" style="width:100%;background:#2da46b;">Start Decision Hub</button>
+    </div>
+
+    <div class="card">
+      <div style="font-size:28px;margin-bottom:12px;">📦 Request</div>
+      <div style="font-size:14px;color:#666;margin-bottom:12px;">Request condoms, contraceptives, and other commodities</div>
+      <button class="btn btn-secondary" onclick="switchPanel('requestPanel')" style="width:100%;">Make Request</button>
+    </div>
+
+    <div class="card">
+      <div style="font-size:28px;margin-bottom:12px;">📍 Track</div>
+      <div style="font-size:14px;color:#666;margin-bottom:12px;">Check status of your anonymous request</div>
+      <button class="btn btn-secondary" onclick="switchPanel('trackPanel')" style="width:100%;">Track Request</button>
+    </div>
+  </div>
+
+  <!-- LIBRARY PANEL -->
+  <div id="libraryPanel" class="panel">
+    <div class="section-header">Prevention Methods</div>
+    <div id="methodsList" style="min-height:200px;"><div style="text-align:center;color:#999;padding:40px 20px;">Loading prevention methods...</div></div>
+  </div>
+
+  <!-- DECISION HUB PANEL -->
+  <div id="hubPanel" class="panel">
+    <div class="section-header">Your Health Plan 🎯</div>
+    <div id="hubContent" style="min-height:300px;"><div style="text-align:center;color:#999;padding:40px 20px;">Loading questions...</div></div>
+  </div>
+
+  <!-- REQUEST PANEL -->
+  <div id="requestPanel" class="panel">
+    <div class="section-header">Request Commodities 📦</div>
+    <form onsubmit="submitRequest(event)" id="requestForm">
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">What do you need?</label>
+        <div id="commoditiesList" style="display:grid;gap:8px;"></div>
+      </div>
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">Which clinic?</label>
+        <select id="clinicSelect" style="width:100%;padding:10px;border:1.5px solid #d0e8dc;border-radius:8px;font-size:14px;" required>
+          <option value="">Select a clinic...</option>
+        </select>
+      </div>
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">When can you pick up?</label>
+        <select id="timeSelect" style="width:100%;padding:10px;border:1.5px solid #d0e8dc;border-radius:8px;font-size:14px;">
+          <option value="morning">Morning (8am-12pm)</option>
+          <option value="afternoon">Afternoon (12pm-5pm)</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Submit Request</button>
+    </form>
+  </div>
+
+  <!-- TRACK PANEL -->
+  <div id="trackPanel" class="panel">
+    <div class="section-header">Track Your Request 📍</div>
+    <form onsubmit="trackRequest(event)">
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">Reference Code (e.g., UZ-4231)</label>
+        <input id="refInput" type="text" placeholder="UZ-..." style="width:100%;padding:10px;border:1.5px solid #d0e8dc;border-radius:8px;font-size:14px;" required />
+      </div>
+      <div class="card">
+        <label style="display:block;font-weight:600;margin-bottom:8px;">Session Token</label>
+        <input id="tokenInput" type="text" placeholder="Paste the token you received" style="width:100%;padding:10px;border:1.5px solid #d0e8dc;border-radius:8px;font-size:14px;font-family:monospace;" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Check Status</button>
+    </form>
+    <div id="trackResult" style="display:none;margin-top:20px;"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAVIGATION -->
+<nav id="bottomNav">
+  <button class="nav-btn active" onclick="switchPanel('homePanel')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" onclick="switchPanel('libraryPanel')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    Learn
+  </button>
+  <button class="nav-btn" onclick="switchPanel('requestPanel')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+    Request
+  </button>
+  <button class="nav-btn" onclick="switchPanel('trackPanel')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Track
+  </button>
+</nav>
+
+<script>
+  // APP STATE
+  let appState = {
+    stealth: localStorage.getItem('stealth_mode') === 'true',
+    methods: [],
+    clinics: [],
+    commodities: [],
+    apiBase: '/api', // Change to your backend URL in production
+  };
+
+  // INITIALIZATION
+  document.addEventListener('DOMContentLoaded', () => {
+    if (appState.stealth) document.body.classList.add('stealth');
+    
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW registration failed:', e));
+    }
+
+    window.addEventListener('online', () => document.body.classList.remove('offline'));
+    window.addEventListener('offline', () => document.body.classList.add('offline'));
+    if (!navigator.onLine) document.body.classList.add('offline');
+
+    loadPreventionMethods();
+    loadClinics();
+    loadCommodities();
+    initializeHub();
+  });
+
+  // PANEL NAVIGATION
+  function switchPanel(panelId) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(panelId).classList.add('active');
+
+    const navMapping = { 'homePanel': 0, 'libraryPanel': 1, 'requestPanel': 2, 'trackPanel': 3 };
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (navMapping[panelId] !== undefined) document.querySelectorAll('.nav-btn')[navMapping[panelId]].classList.add('active');
+
+    document.getElementById('mainContent').scrollTop = 0;
+  }
+
+  // STEALTH MODE
+  function toggleStealth() {
+    appState.stealth = !appState.stealth;
+    localStorage.setItem('stealth_mode', appState.stealth);
+    document.body.classList.toggle('stealth');
+  }
+
+  // PREVENTION METHODS
+  async function loadPreventionMethods() {
+    try {
+      const response = await fetch(`${appState.apiBase}/methods/`);
+      appState.methods = response.ok ? await response.json() : [];
+      renderMethods();
+    } catch (e) {
+      console.log('Methods load failed (offline):', e);
+    }
+  }
+
+  function renderMethods() {
+    const list = document.getElementById('methodsList');
+    if (!appState.methods.length) {
+      list.innerHTML = '<div class="card" style="text-align:center;color:#999;">No methods loaded. Try again when online.</div>';
+      return;
+    }
+    list.innerHTML = appState.methods.map(m => `
+      <div class="card" style="border-left:4px solid var(--brand-accent);">
+        <div style="font-size:16px;font-weight:600;margin-bottom:8px;">${m.emoji} ${m.name}</div>
+        <div style="font-size:13px;color:#666;margin:4px 0;"><strong>Effectiveness:</strong> ${m.effectiveness || 'Varies'}</div>
+        <div style="font-size:13px;color:#666;margin:4px 0;"><strong>Duration:</strong> ${m.duration || 'See instructions'}</div>
+        <div style="font-size:13px;color:#666;margin:4px 0;"><strong>Cost:</strong> ${m.cost}</div>
+        <div style="margin-top:12px;font-size:13px;color:#333;">${m.how_to_use}</div>
+      </div>
+    `).join('');
+  }
+
+  // CLINICS
+  async function loadClinics() {
+    try {
+      const response = await fetch(`${appState.apiBase}/clinics/`);
+      appState.clinics = response.ok ? await response.json() : [];
+      renderClinicSelect();
+    } catch (e) {
+      console.log('Clinics load failed:', e);
+    }
+  }
+
+  function renderClinicSelect() {
+    const select = document.getElementById('clinicSelect');
+    appState.clinics.forEach(clinic => {
+      const option = document.createElement('option');
+      option.value = clinic.id;
+      option.textContent = `${clinic.name} (${clinic.status})`;
+      select.appendChild(option);
+    });
+  }
+
+  // COMMODITIES
+  function loadCommodities() {
+    appState.commodities = [
+      { id: 1, name: 'Male Condoms', emoji: '🛡️' },
+      { id: 2, name: 'Female Condoms', emoji: '🛡️' },
+      { id: 3, name: 'Contraceptive Pills', emoji: '💊' },
+      { id: 4, name: 'Injectables', emoji: '💉' },
+      { id: 5, name: 'IUD', emoji: '🔄' },
+      { id: 6, name: 'Lubricant', emoji: '💧' },
+    ];
+
+    const list = document.getElementById('commoditiesList');
+    list.innerHTML = appState.commodities.map(c => `
+      <label style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ddd;border-radius:8px;cursor:pointer;">
+        <input type="checkbox" name="item" value="${c.id}" />
+        <span>${c.emoji} ${c.name}</span>
+      </label>
+    `).join('');
+  }
+
+  // DECISION HUB
+  function initializeHub() {
+    const questions = [
+      { title: 'My Situation', opts: [{ text: 'I\'m sexually active', v: 'active' }, { text: 'Just starting', v: 'starting' }, { text: 'Just curious', v: 'curious' }] },
+      { title: 'My Main Concern', opts: [{ text: 'HIV worried', v: 'hiv' }, { text: 'Pregnancy worried', v: 'pregnancy' }, { text: 'Both', v: 'both' }, { text: 'Just curious', v: 'curious' }] },
+      { title: 'My Privacy Context', opts: [{ text: 'Home alone', v: 'home' }, { text: 'Shared house', v: 'shared' }, { text: 'Campus', v: 'campus' }, { text: 'Anywhere', v: 'anywhere' }] }
+    ];
+
+    let html = '';
+    questions.forEach((q, idx) => {
+      html += `
+        <div class="card" style="display:${idx === 0 ? 'block' : 'none'};" id="hubQ${idx}">
+          <div style="font-size:14px;color:#999;margin-bottom:12px;">Question ${idx + 1}/3</div>
+          <div style="font-size:16px;font-weight:600;margin-bottom:16px;">${q.title}</div>
+          ${q.opts.map(o => `<button type="button" class="hub-option" onclick="answerHub(${idx}, '${o.v}')" style="width:100%;padding:12px;border:1.5px solid #d0e8dc;background:#fff;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;">${o.text}</button>`).join('')}
+        </div>
+      `;
+    });
+    document.getElementById('hubContent').innerHTML = html;
+  }
+
+  function answerHub(q, val) {
+    if (q < 2) {
+      document.getElementById(`hubQ${q}`).style.display = 'none';
+      document.getElementById(`hubQ${q+1}`).style.display = 'block';
+    } else {
+      finishHub();
+    }
+  }
+
+  function finishHub() {
+    const plan = '✅ **Your personalized action plan:**\n\n• Explore prevention methods from our library\n• Visit your campus clinic for personalized advice\n• Request commodities discreetly\n• Check back regularly for updates';
+    document.getElementById('hubContent').innerHTML = `<div class="card" style="text-align:center;"><div style="font-size:48px;margin:20px 0;">✨</div><div style="font-size:16px;font-weight:600;margin-bottom:12px;">Great! You have a plan</div><div style="font-size:14px;white-space:pre-line;line-height:1.6;text-align:left;margin-bottom:20px;">${plan}</div><button class="btn btn-primary" onclick="switchPanel('homePanel')" style="width:100%;">Back Home</button></div>`;
+  }
+
+  // REQUESTS
+  async function submitRequest(e) {
+    e.preventDefault();
+    const items = Array.from(document.querySelectorAll('input[name="item"]:checked')).map(i => parseInt(i.value));
+    const clinic = document.getElementById('clinicSelect').value;
+    if (!items.length || !clinic) { alert('Select items and clinic'); return; }
+
+    try {
+      const res = await fetch(`${appState.apiBase}/requests/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item_ids: items, clinic: parseInt(clinic), collection_preference: document.getElementById('timeSelect').value })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(`✅ Submitted!\n\nRef: ${data.reference}\nToken: ${data.session_token}`);
+        e.target.reset();
+      }
+    } catch (e) {
+      alert('Request queued. Will submit when online.');
+    }
+  }
+
+  // TRACKING
+  async function trackRequest(e) {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${appState.apiBase}/requests/track/?ref=${document.getElementById('refInput').value}&token=${document.getElementById('tokenInput').value}`);
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('trackResult').innerHTML = `
+          <div class="card">
+            <div style="font-size:16px;font-weight:600;">Status: <span style="color:var(--brand-primary);">${data.status}</span></div>
+            <div style="font-size:13px;color:#666;margin-top:12px;">Submitted: ${new Date(data.submitted_at).toLocaleDateString()}</div>
+            <div style="font-size:13px;color:#666;">Updated: ${new Date(data.updated_at).toLocaleDateString()}</div>
+          </div>
+        `;
+        document.getElementById('trackResult').style.display = 'block';
+      } else {
+        alert('Request not found.');
+      }
+    } catch (e) {
+      alert('Could not check status. Try again when online.');
+    }
+  }
+</script>
+
+</body>
+</html>
+  </div>
+</header>
+
+<!-- ===== QUICK EXIT FAB ===== -->
+<button id="quickExit" onclick="quickExit()" title="Quick Exit — Click to leave" aria-label="Quick Exit">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+</button>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main id="mainContent">
+
+  <!-- ============================================================ -->
+  <!-- PANEL 1: HOME -->
+  <!-- ============================================================ -->
+  <section class="panel active" id="panel-home">
+    <!-- Hero -->
+    <div class="hero-section" style="background:linear-gradient(160deg,#0f4c35 0%,#1a7a54 100%);padding:28px 20px 32px;transition:background 0.3s;">
+      <div style="color:rgba(255,255,255,0.7);font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Welcome back</div>
+      <h1 style="color:#fff;font-size:24px;font-weight:700;margin:0 0 8px;line-height:1.2;">Your Health,<br>Your Privacy.</h1>
+      <p style="color:rgba(255,255,255,0.75);font-size:13px;margin:0 0 20px;line-height:1.6;">Access sexual health resources, request commodities, and get answers — securely.</p>
+      <button onclick="navigate('hub')" style="background:#fff;color:#0f4c35;border:none;border-radius:12px;padding:12px 20px;font-size:14px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Start My Action Plan
+      </button>
+    </div>
+
+    <!-- Quick stats bar -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;background:#fff;margin:0 16px;border-radius:16px;margin-top:-16px;box-shadow:0 4px 16px rgba(15,76,53,0.12);overflow:hidden;">
+      <div style="padding:14px 10px;text-align:center;border-right:1px solid #f0f0f0;">
+        <div style="font-size:20px;font-weight:700;color:#0f4c35;">12</div>
+        <div style="font-size:10px;color:#9eb5a7;font-weight:500;">Methods</div>
+      </div>
+      <div style="padding:14px 10px;text-align:center;border-right:1px solid #f0f0f0;">
+        <div style="font-size:20px;font-weight:700;color:#0f4c35;">3</div>
+        <div style="font-size:10px;color:#9eb5a7;font-weight:500;">Clinics</div>
+      </div>
+      <div style="padding:14px 10px;text-align:center;">
+        <div style="font-size:20px;font-weight:700;color:#0f4c35;">24/7</div>
+        <div style="font-size:10px;color:#9eb5a7;font-weight:500;">Chat AI</div>
+      </div>
+    </div>
+
+    <!-- Action cards grid -->
+    <div style="padding:20px 16px 0;">
+      <h2 style="font-size:14px;font-weight:600;color:#9eb5a7;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 12px;">Quick Access</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="action-card card" style="padding:18px;cursor:pointer;transition:transform 0.15s;" onclick="navigate('hub')" onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform=''">
+          <div style="width:40px;height:40px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:#1a2e22;margin-bottom:4px;">Decision Hub</div>
+          <div style="font-size:11px;color:#9eb5a7;line-height:1.4;">Get a personal action plan</div>
+        </div>
+        <div class="action-card card" style="padding:18px;cursor:pointer;transition:transform 0.15s;" onclick="navigate('info')" onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform=''">
+          <div style="width:40px;height:40px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:#1a2e22;margin-bottom:4px;">Prevention Info</div>
+          <div style="font-size:11px;color:#9eb5a7;line-height:1.4;">Browse all methods</div>
+        </div>
+        <div class="action-card card" style="padding:18px;cursor:pointer;transition:transform 0.15s;" onclick="navigate('clinic')" onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform=''">
+          <div style="width:40px;height:40px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:#1a2e22;margin-bottom:4px;">Find Clinic</div>
+          <div style="font-size:11px;color:#9eb5a7;line-height:1.4;">Campus health points</div>
+        </div>
+        <div class="action-card card" style="padding:18px;cursor:pointer;transition:transform 0.15s;" onclick="navigate('request')" onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform=''">
+          <div style="width:40px;height:40px;background:#fff3e0;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e65100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:#1a2e22;margin-bottom:4px;">Request Kit</div>
+          <div style="font-size:11px;color:#9eb5a7;line-height:1.4;">Private commodity request</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Chat Teaser -->
+    <div style="margin:16px;padding:16px;background:#fff;border-radius:16px;border:1.5px solid #d0e8dc;cursor:pointer;" onclick="navigate('chat')">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;background:#0f4c35;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:600;color:#1a2e22;">MASCOT AI Assistant</div>
+          <div style="font-size:12px;color:#9eb5a7;">Ask me anything privately...</div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+
+    <!-- Privacy notice -->
+    <div style="margin:0 16px 24px;padding:12px 14px;background:#f0f7f3;border-radius:12px;display:flex;align-items:flex-start;gap:10px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2da46b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <p style="margin:0;font-size:11px;color:#4a7c5e;line-height:1.5;">Your data never leaves your device. All requests are anonymised. Use Stealth Mode for extra privacy in public spaces.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PANEL 2: DECISION HUB -->
+  <!-- ============================================================ -->
+  <section class="panel" id="panel-hub">
+    <div style="padding:20px 16px 0;">
+      <h2 style="font-size:20px;font-weight:700;color:#1a2e22;margin:0 0 4px;">Decision Hub</h2>
+      <p style="font-size:13px;color:#9eb5a7;margin:0 0 24px;">Answer 3 quick questions to get your personalised plan</p>
+
+      <!-- Progress -->
+      <div style="display:flex;gap:6px;margin-bottom:24px;">
+        <div style="flex:1;height:4px;border-radius:2px;background:#d0e8dc;" id="prog1"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#d0e8dc;" id="prog2"></div>
+        <div style="flex:1;height:4px;border-radius:2px;background:#d0e8dc;" id="prog3"></div>
+      </div>
+
+      <!-- Card stack -->
+      <div id="cardStack">
+        <!-- Card 3 (back) -->
+        <div class="swipe-card" data-card="3">
+          <div style="font-size:40px;margin-bottom:16px;">🔐</div>
+          <h3 style="font-size:18px;font-weight:700;color:#1a2e22;text-align:center;margin:0 0 12px;">Privacy concern?</h3>
+          <p style="font-size:14px;color:#9eb5a7;text-align:center;margin:0 0 28px;line-height:1.6;">How important is it that your request stays completely private?</p>
+          <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <button class="choice-btn" onclick="selectChoice(3,'critical')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">🔒 Very important — total discretion</button>
+            <button class="choice-btn" onclick="selectChoice(3,'moderate')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">👥 Somewhat — I'm okay with clinic visits</button>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="swipe-card front" data-card="2" style="transform:scale(0.95) translateY(10px);">
+          <div style="font-size:40px;margin-bottom:16px;">🎯</div>
+          <h3 style="font-size:18px;font-weight:700;color:#1a2e22;text-align:center;margin:0 0 12px;">What's your main concern?</h3>
+          <p style="font-size:14px;color:#9eb5a7;text-align:center;margin:0 0 28px;line-height:1.6;">Select the area you'd like help with today</p>
+          <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <button class="choice-btn" onclick="selectChoice(2,'hiv')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">🛡️ HIV Prevention</button>
+            <button class="choice-btn" onclick="selectChoice(2,'pregnancy')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">🤰 Pregnancy Prevention</button>
+            <button class="choice-btn" onclick="selectChoice(2,'both')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">✅ Both</button>
+          </div>
+        </div>
+
+        <!-- Card 1 (front) -->
+        <div class="swipe-card front" data-card="1" id="card1Active">
+          <div style="font-size:40px;margin-bottom:16px;">👋</div>
+          <h3 style="font-size:18px;font-weight:700;color:#1a2e22;text-align:center;margin:0 0 12px;">What's your situation?</h3>
+          <p style="font-size:14px;color:#9eb5a7;text-align:center;margin:0 0 28px;line-height:1.6;">This helps us suggest the most relevant options. Your answers are private.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+            <button class="choice-btn" onclick="selectChoice(1,'single')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">💛 Not currently in a relationship</button>
+            <button class="choice-btn" onclick="selectChoice(1,'relationship')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">💚 In a relationship</button>
+            <button class="choice-btn" onclick="selectChoice(1,'casual')" style="padding:12px;border-radius:12px;border:1.5px solid #d0e8dc;background:#fff;font-family:'Sora',sans-serif;font-size:13px;font-weight:500;color:#1a2e22;cursor:pointer;">🔵 Casual / multiple partners</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:16px;">
+        <p style="font-size:12px;color:#9eb5a7;">Tap a choice or swipe the card to continue</p>
+      </div>
+
+      <!-- Action Plan (hidden until all answered) -->
+      <div id="actionPlan" style="display:none;margin-top:8px;">
+        <div style="background:#0f4c35;border-radius:20px;padding:24px;color:#fff;margin-bottom:16px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.6);margin-bottom:8px;">Your Suggested Plan</div>
+          <h3 style="font-size:18px;font-weight:700;margin:0 0 16px;" id="planTitle">Comprehensive Protection</h3>
+          <div id="planItems" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+        <button onclick="navigate('request')" style="width:100%;padding:14px;background:#2da46b;border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;margin-bottom:12px;">Request These Commodities →</button>
+        <button onclick="resetHub()" style="width:100%;padding:12px;background:transparent;border:1.5px solid #d0e8dc;border-radius:14px;color:#9eb5a7;font-size:14px;font-weight:500;font-family:'Sora',sans-serif;cursor:pointer;">Start Over</button>
+      </div>
+    </div>
+    <div style="height:32px;"></div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PANEL 3: INFORMATION -->
+  <!-- ============================================================ -->
+  <section class="panel" id="panel-info">
+    <div style="padding:20px 16px 0;">
+      <h2 style="font-size:20px;font-weight:700;color:#1a2e22;margin:0 0 4px;">Prevention Methods</h2>
+      <p style="font-size:13px;color:#9eb5a7;margin:0 0 16px;">Evidence-based information for every situation</p>
+
+      <!-- Search -->
+      <div class="search-bar" style="margin-bottom:16px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search methods, conditions..." id="infoSearch" oninput="filterInfo()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="10" y2="18"/></svg>
+      </div>
+
+      <!-- Filter chips -->
+      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
+        <button class="chip chip-filled" onclick="filterCategory('all',this)">All</button>
+        <button class="chip chip-outline" onclick="filterCategory('hiv',this)">HIV</button>
+        <button class="chip chip-outline" onclick="filterCategory('pregnancy',this)">Pregnancy</button>
+        <button class="chip chip-outline" onclick="filterCategory('sti',this)">STI</button>
+        <button class="chip chip-outline" onclick="filterCategory('free',this)">Free</button>
+      </div>
+
+      <!-- Accordion list -->
+      <div id="infoList">
+
+        <!-- Male Condom -->
+        <div class="info-item" data-cat="hiv pregnancy sti free" style="background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;border:1px solid #e8f0ec;">
+          <div onclick="toggleAccordion(this)" style="padding:16px;cursor:pointer;display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🛡️</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:#1a2e22;">Male Condom</div>
+              <div style="font-size:12px;color:#9eb5a7;margin-top:2px;">Barrier · HIV · Pregnancy · STI</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">FREE</span>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="accordion-content">
+            <div style="padding:0 16px 16px;">
+              <div style="height:1px;background:#f0f7f3;margin-bottom:14px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">98%</div>
+                  <div style="font-size:10px;color:#9eb5a7;">Effectiveness</div>
+                </div>
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">$0</div>
+                  <div style="font-size:10px;color:#9eb5a7;">At campus clinic</div>
+                </div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">How to use</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Use a new condom for every act of sex. Check the expiry date. Store away from heat and sharp objects. Use water-based lubricant with latex condoms.</p>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Side Effects</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Rare latex allergy in some users. Polyurethane condoms available as alternative.</p>
+              </div>
+              <button onclick="navigate('request')" style="width:100%;padding:10px;background:#0f4c35;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Request Condoms →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PrEP -->
+        <div class="info-item" data-cat="hiv" style="background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;border:1px solid #e8f0ec;">
+          <div onclick="toggleAccordion(this)" style="padding:16px;cursor:pointer;display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;background:#e3f2fd;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">💊</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:#1a2e22;">PrEP (Pre-Exposure Prophylaxis)</div>
+              <div style="font-size:12px;color:#9eb5a7;margin-top:2px;">Oral pill · HIV Prevention only</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <span style="background:#e3f2fd;color:#1565c0;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">CLINIC</span>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="accordion-content">
+            <div style="padding:0 16px 16px;">
+              <div style="height:1px;background:#f0f7f3;margin-bottom:14px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">99%</div>
+                  <div style="font-size:10px;color:#9eb5a7;">HIV Effectiveness</div>
+                </div>
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">Daily</div>
+                  <div style="font-size:10px;color:#9eb5a7;">Dosing</div>
+                </div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">How to use</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Take one pill daily at the same time. Must be initiated at a clinic after HIV test. Maximum protection after 7 days for anal sex, 21 days for vaginal sex.</p>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Side Effects</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Mild nausea in first weeks, headache, fatigue. Usually resolve. Rare: kidney effects (monitored at clinic every 3 months).</p>
+              </div>
+              <div style="background:#fff8e1;border-radius:10px;padding:10px;margin-bottom:12px;">
+                <div style="font-size:12px;color:#e65100;font-weight:600;">⚠️ Requires clinic visit first</div>
+                <div style="font-size:12px;color:#bf360c;margin-top:4px;">HIV test required before starting PrEP</div>
+              </div>
+              <button onclick="navigate('clinic')" style="width:100%;padding:10px;background:#0f4c35;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Find Nearest Clinic →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency Contraception -->
+        <div class="info-item" data-cat="pregnancy" style="background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;border:1px solid #e8f0ec;">
+          <div onclick="toggleAccordion(this)" style="padding:16px;cursor:pointer;display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;background:#fce4ec;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">⏰</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:#1a2e22;">Emergency Contraception</div>
+              <div style="font-size:12px;color:#9eb5a7;margin-top:2px;">Morning-after pill · Pregnancy Prevention</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <span style="background:#fce4ec;color:#880e4f;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">URGENT</span>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="accordion-content">
+            <div style="padding:0 16px 16px;">
+              <div style="height:1px;background:#f0f7f3;margin-bottom:14px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="background:#fce4ec;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#880e4f;">72hrs</div>
+                  <div style="font-size:10px;color:#ad1457;">Time Window</div>
+                </div>
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">85%</div>
+                  <div style="font-size:10px;color:#9eb5a7;">Effectiveness</div>
+                </div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">How to use</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Take as soon as possible after unprotected sex — within 72 hours (3 days). Earlier = more effective. Available as single dose (ulipristal) or double dose (levonorgestrel).</p>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Side Effects</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Nausea, headache, irregular bleeding. Your next period may come early or late. Not for regular use.</p>
+              </div>
+              <button onclick="navigate('request')" style="width:100%;padding:10px;background:#c62828;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Urgent Request →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Implant -->
+        <div class="info-item" data-cat="pregnancy" style="background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;border:1px solid #e8f0ec;">
+          <div onclick="toggleAccordion(this)" style="padding:16px;cursor:pointer;display:flex;align-items:center;gap:12px;">
+            <div style="width:42px;height:42px;background:#f3e5f5;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🩺</div>
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:600;color:#1a2e22;">Hormonal Implant</div>
+              <div style="font-size:12px;color:#9eb5a7;margin-top:2px;">Long-acting · 3 years protection</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <span style="background:#f3e5f5;color:#6a1b9a;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">CLINIC</span>
+              <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9eb5a7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+          </div>
+          <div class="accordion-content">
+            <div style="padding:0 16px 16px;">
+              <div style="height:1px;background:#f0f7f3;margin-bottom:14px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">99.9%</div>
+                  <div style="font-size:10px;color:#9eb5a7;">Effectiveness</div>
+                </div>
+                <div style="background:#f0f7f3;border-radius:10px;padding:10px;text-align:center;">
+                  <div style="font-size:18px;font-weight:700;color:#0f4c35;">3 yrs</div>
+                  <div style="font-size:10px;color:#9eb5a7;">Duration</div>
+                </div>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">How to use</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">A trained nurse inserts a small rod under the skin of your upper arm. Quick procedure, effective immediately. Removal is also quick when you want to stop.</p>
+              </div>
+              <div style="margin-bottom:12px;">
+                <div style="font-size:12px;font-weight:600;color:#4a7c5e;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Side Effects</div>
+                <p style="font-size:13px;color:#4a5568;line-height:1.6;margin:0;">Irregular bleeding common in first 3-6 months. May stop periods entirely. Small bruising at insertion site. Fertility returns immediately upon removal.</p>
+              </div>
+              <button onclick="navigate('clinic')" style="width:100%;padding:10px;background:#0f4c35;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Book Clinic Appointment →</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div style="height:32px;"></div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PANEL 4: CLINIC FINDER -->
+  <!-- ============================================================ -->
+  <section class="panel" id="panel-clinic">
+    <div style="padding:20px 16px 0;">
+      <h2 style="font-size:20px;font-weight:700;color:#1a2e22;margin:0 0 4px;">Campus Clinics</h2>
+      <p style="font-size:13px;color:#9eb5a7;margin:0 0 16px;">Walk-in health points on your campus</p>
+
+      <!-- Map placeholder -->
+      <div style="background:#e8f5ee;border-radius:16px;height:160px;margin-bottom:16px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,#d0e8dc 0,#d0e8dc 1px,transparent 1px,transparent 40px),repeating-linear-gradient(90deg,#d0e8dc 0,#d0e8dc 1px,transparent 1px,transparent 40px);opacity:0.5;"></div>
+        <div style="background:#fff;border-radius:12px;padding:12px 20px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.1);position:relative;z-index:1;">
+          <div style="font-size:13px;font-weight:600;color:#1a2e22;">📍 Interactive Map</div>
+          <div style="font-size:11px;color:#9eb5a7;margin-top:4px;">Connect to backend for live data</div>
+        </div>
+        <!-- Map pins -->
+        <div style="position:absolute;top:30%;left:30%;width:24px;height:24px;background:#0f4c35;border-radius:50% 50% 50% 0;transform:rotate(-45deg);z-index:2;"></div>
+        <div style="position:absolute;top:50%;left:60%;width:24px;height:24px;background:#2da46b;border-radius:50% 50% 50% 0;transform:rotate(-45deg);z-index:2;"></div>
+        <div style="position:absolute;top:25%;left:70%;width:24px;height:24px;background:#e65100;border-radius:50% 50% 50% 0;transform:rotate(-45deg);z-index:2;"></div>
+      </div>
+
+      <!-- Clinic cards -->
+      <div style="display:flex;flex-direction:column;gap:12px;">
+
+        <div style="background:#fff;border-radius:16px;padding:16px;border:1px solid #e8f0ec;">
+          <div style="display:flex;align-items:flex-start;gap:12px;">
+            <div style="width:42px;height:42px;background:#e8f5ee;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <div style="font-size:14px;font-weight:600;color:#1a2e22;">UZ Main Campus Clinic</div>
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">OPEN</span>
+              </div>
+              <div style="font-size:12px;color:#9eb5a7;margin-bottom:8px;">0.2km · Herbert Chitepo Hall · Block A</div>
+              <div style="font-size:12px;color:#4a7c5e;margin-bottom:8px;">Mon–Fri 8am–5pm · Sat 9am–1pm</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">Condoms Free</span>
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">PrEP</span>
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">HIV Test</span>
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">EC Pill</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button style="flex:1;padding:8px;background:#0f4c35;border:none;border-radius:10px;color:#fff;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Directions</button>
+                <button style="flex:1;padding:8px;background:transparent;border:1.5px solid #d0e8dc;border-radius:10px;color:#0f4c35;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Call Clinic</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#fff;border-radius:16px;padding:16px;border:1px solid #e8f0ec;">
+          <div style="display:flex;align-items:flex-start;gap:12px;">
+            <div style="width:42px;height:42px;background:#fff3e0;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🏥</div>
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <div style="font-size:14px;font-weight:600;color:#1a2e22;">Seke North Outreach Point</div>
+                <span style="background:#fff3e0;color:#e65100;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">BUSY</span>
+              </div>
+              <div style="font-size:12px;color:#9eb5a7;margin-bottom:8px;">1.4km · Student Centre Annex</div>
+              <div style="font-size:12px;color:#4a7c5e;margin-bottom:8px;">Tue & Thu 10am–3pm</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">Condoms Free</span>
+                <span style="background:#e8f5ee;color:#0f4c35;font-size:10px;padding:3px 8px;border-radius:8px;font-weight:500;">Counselling</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button style="flex:1;padding:8px;background:#0f4c35;border:none;border-radius:10px;color:#fff;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Directions</button>
+                <button style="flex:1;padding:8px;background:transparent;border:1.5px solid #d0e8dc;border-radius:10px;color:#0f4c35;font-size:12px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Info</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#fff;border-radius:16px;padding:16px;border:1px solid #e8f0ec;opacity:0.7;">
+          <div style="display:flex;align-items:flex-start;gap:12px;">
+            <div style="width:42px;height:42px;background:#f5f5f5;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;">🏪</div>
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                <div style="font-size:14px;font-weight:600;color:#1a2e22;">Library Health Kiosk</div>
+                <span style="background:#f5f5f5;color:#9e9e9e;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;">CLOSED</span>
+              </div>
+              <div style="font-size:12px;color:#9eb5a7;margin-bottom:4px;">0.5km · Beit Hall Library Ground Floor</div>
+              <div style="font-size:12px;color:#bbb;">Opens Mon 8am</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="height:32px;"></div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PANEL 5: REQUEST PORTAL -->
+  <!-- ============================================================ -->
+  <section class="panel" id="panel-request" style="position:relative;">
+
+    <!-- Lock screen -->
+    <div id="requestLock">
+      <div style="width:64px;height:64px;background:#e8f5ee;border-radius:20px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3 style="font-size:20px;font-weight:700;color:#1a2e22;margin:0 0 8px;text-align:center;">Secure Request Portal</h3>
+      <p style="font-size:13px;color:#9eb5a7;text-align:center;margin:0 0 32px;line-height:1.6;">Enter your 4-digit PIN to access your private request area</p>
+
+      <!-- PIN dots -->
+      <div style="display:flex;gap:16px;margin-bottom:32px;" id="pinDots">
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+        <div class="pin-dot"></div>
+      </div>
+
+      <!-- Keypad -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;width:100%;max-width:260px;">
+        <button class="pin-key" onclick="pinInput('1')">1</button>
+        <button class="pin-key" onclick="pinInput('2')">2</button>
+        <button class="pin-key" onclick="pinInput('3')">3</button>
+        <button class="pin-key" onclick="pinInput('4')">4</button>
+        <button class="pin-key" onclick="pinInput('5')">5</button>
+        <button class="pin-key" onclick="pinInput('6')">6</button>
+        <button class="pin-key" onclick="pinInput('7')">7</button>
+        <button class="pin-key" onclick="pinInput('8')">8</button>
+        <button class="pin-key" onclick="pinInput('9')">9</button>
+        <button class="pin-key" style="font-size:14px;" onclick="pinInput('bio')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07"/></svg>
+        </button>
+        <button class="pin-key" onclick="pinInput('0')">0</button>
+        <button class="pin-key" onclick="pinDelete()" style="font-size:14px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+      </div>
+
+      <p style="font-size:11px;color:#9eb5a7;margin-top:24px;text-align:center;">Demo PIN: 1234</p>
+    </div>
+
+    <!-- Portal content (visible after unlock) -->
+    <div id="requestContent" style="padding:20px 16px 0;display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <h2 style="font-size:20px;font-weight:700;color:#1a2e22;margin:0;">Request Portal</h2>
+        <div style="display:flex;align-items:center;gap:6px;background:#e8f5ee;padding:4px 10px;border-radius:20px;">
+          <div style="width:6px;height:6px;background:#2da46b;border-radius:50%;"></div>
+          <span style="font-size:11px;font-weight:600;color:#0f4c35;">Secured</span>
+        </div>
+      </div>
+      <p style="font-size:13px;color:#9eb5a7;margin:0 0 20px;">Requests are anonymous. Pick-up at selected clinic.</p>
+
+      <!-- Active request status tracker -->
+      <div style="background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;border:1px solid #e8f0ec;">
+        <div style="font-size:12px;font-weight:600;color:#9eb5a7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px;">Active Request #UZ-2847</div>
+
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <!-- Step 1: Done -->
+          <div class="status-step">
+            <div class="status-dot" style="background:#0f4c35;color:#fff;">✓</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#1a2e22;">Request Submitted</div>
+              <div style="font-size:11px;color:#9eb5a7;">Today, 9:14am</div>
+            </div>
+          </div>
+          <div class="status-line" style="background:#0f4c35;"></div>
+
+          <!-- Step 2: Done -->
+          <div class="status-step">
+            <div class="status-dot" style="background:#0f4c35;color:#fff;">✓</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#1a2e22;">Processing</div>
+              <div style="font-size:11px;color:#9eb5a7;">Today, 9:30am</div>
+            </div>
+          </div>
+          <div class="status-line" style="background:linear-gradient(to bottom, #0f4c35, #d0e8dc);"></div>
+
+          <!-- Step 3: Current -->
+          <div class="status-step">
+            <div class="status-dot" style="background:#2da46b;color:#fff;animation:pulse-green 1.5s infinite;">●</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#0f4c35;">Ready for Collection</div>
+              <div style="font-size:11px;color:#2da46b;font-weight:500;">UZ Main Campus Clinic — Block A</div>
+            </div>
+          </div>
+          <div class="status-line" style="background:#d0e8dc;"></div>
+
+          <!-- Step 4: Pending -->
+          <div class="status-step">
+            <div class="status-dot" style="background:#f0f7f3;border:2px solid #d0e8dc;color:#9eb5a7;font-size:10px;">4</div>
+            <div>
+              <div style="font-size:13px;font-weight:500;color:#9eb5a7;">Collected</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#e8f5ee;border-radius:10px;padding:12px;margin-top:16px;">
+          <div style="font-size:12px;font-weight:600;color:#0f4c35;">📦 Your package is ready!</div>
+          <div style="font-size:12px;color:#4a7c5e;margin-top:4px;line-height:1.5;">Show reference #UZ-2847 at the front desk. Open Mon–Fri 8am–5pm.</div>
+        </div>
+      </div>
+
+      <!-- New request form -->
+      <div style="background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;border:1px solid #e8f0ec;">
+        <div style="font-size:14px;font-weight:600;color:#1a2e22;margin-bottom:14px;">New Request</div>
+
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:600;color:#9eb5a7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Select Items</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #d0e8dc;border-radius:10px;cursor:pointer;">
+              <input type="checkbox" style="accent-color:#0f4c35;width:18px;height:18px;" checked>
+              <span style="font-size:13px;color:#1a2e22;font-weight:500;">Male Condoms (12 pack)</span>
+              <span style="margin-left:auto;font-size:11px;color:#9eb5a7;">Free</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #d0e8dc;border-radius:10px;cursor:pointer;">
+              <input type="checkbox" style="accent-color:#0f4c35;width:18px;height:18px;">
+              <span style="font-size:13px;color:#1a2e22;font-weight:500;">Female Condoms (6 pack)</span>
+              <span style="margin-left:auto;font-size:11px;color:#9eb5a7;">Free</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #d0e8dc;border-radius:10px;cursor:pointer;">
+              <input type="checkbox" style="accent-color:#0f4c35;width:18px;height:18px;">
+              <span style="font-size:13px;color:#1a2e22;font-weight:500;">Emergency Contraception</span>
+              <span style="margin-left:auto;font-size:11px;color:#e65100;">Clinic</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #d0e8dc;border-radius:10px;cursor:pointer;">
+              <input type="checkbox" style="accent-color:#0f4c35;width:18px;height:18px;">
+              <span style="font-size:13px;color:#1a2e22;font-weight:500;">Lubricant Sachets (5)</span>
+              <span style="margin-left:auto;font-size:11px;color:#9eb5a7;">Free</span>
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:600;color:#9eb5a7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Collection Point</div>
+          <select style="width:100%;padding:10px 12px;border:1.5px solid #d0e8dc;border-radius:10px;font-family:'Sora',sans-serif;font-size:13px;color:#1a2e22;background:#fff;appearance:none;">
+            <option>UZ Main Campus Clinic</option>
+            <option>Seke North Outreach Point</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:11px;font-weight:600;color:#9eb5a7;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Collection Time Preference</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#1a2e22;cursor:pointer;"><input type="radio" name="time" value="morning" checked style="accent-color:#0f4c35;"> Morning (8–12)</label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#1a2e22;cursor:pointer;"><input type="radio" name="time" value="afternoon" style="accent-color:#0f4c35;"> Afternoon (12–4)</label>
+          </div>
+        </div>
+
+        <button onclick="submitRequest()" style="width:100%;padding:14px;background:#0f4c35;border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;font-family:'Sora',sans-serif;cursor:pointer;">Submit Anonymous Request</button>
+      </div>
+
+      <button onclick="lockPortal()" style="width:100%;padding:12px;background:transparent;border:1.5px solid #fecdd3;border-radius:12px;color:#ef4444;font-size:13px;font-weight:500;font-family:'Sora',sans-serif;cursor:pointer;margin-bottom:24px;">🔒 Lock Portal</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- PANEL 6: AI CHAT -->
+  <!-- ============================================================ -->
+  <section class="panel" id="panel-chat">
+    <div style="height:100%;display:flex;flex-direction:column;">
+      <!-- Chat header -->
+      <div style="padding:16px;background:#fff;border-bottom:1px solid #e8f0ec;display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:#0f4c35;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+          <div style="position:absolute;bottom:1px;right:1px;width:10px;height:10px;background:#2da46b;border-radius:50%;border:2px solid #fff;"></div>
+        </div>
+        <div>
+          <div style="font-size:14px;font-weight:600;color:#1a2e22;">MASCOT AI</div>
+          <div style="font-size:11px;color:#2da46b;font-weight:500;">Online · Private & Secure</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button style="background:#e8f5ee;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f4c35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages area -->
+      <div id="chatMessages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:#f0f7f3;">
+
+        <!-- Date separator -->
+        <div style="text-align:center;margin:8px 0;">
+          <span style="background:#d0e8dc;color:#4a7c5e;font-size:11px;padding:4px 12px;border-radius:10px;font-weight:500;">Today</span>
+        </div>
+
+        <!-- AI greeting -->
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <div style="width:28px;height:28px;background:#0f4c35;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4"/></svg>
+          </div>
+          <div>
+            <div class="chat-bubble-ai">Hello! I'm MASCOT AI. I can answer your questions about sexual health, HIV prevention, contraception, or help you find local services — completely privately. What would you like to know?</div>
+            <div style="font-size:10px;color:#9eb5a7;margin-top:4px;margin-left:2px;">9:00 AM · End-to-end encrypted</div>
+          </div>
+        </div>
+
+        <!-- Quick reply suggestions -->
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+          <button onclick="sendQuickReply('How does PrEP work?')" style="background:#fff;border:1.5px solid #d0e8dc;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:500;color:#0f4c35;font-family:'Sora',sans-serif;cursor:pointer;">How does PrEP work?</button>
+          <button onclick="sendQuickReply('Where can I get free condoms?')" style="background:#fff;border:1.5px solid #d0e8dc;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:500;color:#0f4c35;font-family:'Sora',sans-serif;cursor:pointer;">Free condoms near me?</button>
+          <button onclick="sendQuickReply('What is PEP and when do I need it?')" style="background:#fff;border:1.5px solid #d0e8dc;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:500;color:#0f4c35;font-family:'Sora',sans-serif;cursor:pointer;">What is PEP?</button>
+        </div>
+
+      </div>
+
+      <!-- Input area -->
+      <div style="padding:12px 16px;background:#fff;border-top:1px solid #e8f0ec;">
+        <div style="display:flex;align-items:flex-end;gap:10px;">
+          <div style="flex:1;background:#f0f7f3;border-radius:20px;padding:10px 14px;display:flex;align-items:center;gap:8px;border:1.5px solid #d0e8dc;">
+            <textarea id="chatInput" placeholder="Ask anything privately..." rows="1" style="flex:1;border:none;outline:none;background:transparent;font-family:'Sora',sans-serif;font-size:14px;color:#1a2e22;resize:none;line-height:1.5;max-height:100px;" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+            <button style="background:transparent;border:none;cursor:pointer;padding:0;color:#9eb5a7;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+          </div>
+          <button onclick="sendMessage()" style="width:44px;height:44px;background:#0f4c35;border:none;border-radius:50%;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div style="text-align:center;margin-top:8px;">
+          <span style="font-size:10px;color:#9eb5a7;">🔒 Chats are private and never stored</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== BOTTOM NAV ===== -->
+<nav id="bottomNav">
+  <button class="nav-btn active" id="nav-home" onclick="navigate('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="nav-btn" id="nav-info" onclick="navigate('info')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Info</span>
+  </button>
+  <button class="nav-btn" id="nav-hub" onclick="navigate('hub')" style="position:relative;">
+    <div style="position:absolute;top:-18px;width:52px;height:52px;background:var(--brand-primary);border-radius:50%;display:flex;align-items:center;justify-content:center;border:4px solid #f0f7f3;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <span style="margin-top:20px;">Plan</span>
+  </button>
+  <button class="nav-btn" id="nav-clinic" onclick="navigate('clinic')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <span>Clinic</span>
+  </button>
+  <button class="nav-btn" id="nav-request" onclick="navigate('request')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+    <span>Request</span>
+  </button>
+</nav>
+
+<style>
+  @keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:0.5} }
+</style>
+
+<script>
+  // ======= STATE =======
+  let currentPanel = 'home';
+  let stealthMode = false;
+  let pinCode = '';
+  let hubAnswers = {};
+  let cardIndex = 1;
+
+  // ======= NAVIGATION =======
+  function navigate(panel) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+    const panelMap = { home:'home', info:'info', hub:'hub', clinic:'clinic', request:'request', chat:'chat' };
+    const targetPanel = panelMap[panel] || 'home';
+
+    const el = document.getElementById('panel-' + targetPanel);
+    if (el) el.classList.add('active');
+
+    const navEl = document.getElementById('nav-' + targetPanel);
+    if (navEl) navEl.classList.add('active');
+
+    document.getElementById('mainContent').scrollTop = 0;
+    currentPanel = targetPanel;
+
+    // Update hub FAB color in stealth
+    updateNavColors();
+  }
+
+  function updateNavColors() {
+    const hubFab = document.querySelector('#nav-hub > div');
+    if (hubFab) {
+      hubFab.style.background = stealthMode ? '#4a6fa5' : 'var(--brand-primary)';
+      hubFab.style.borderColor = stealthMode ? '#f8f7f4' : '#f0f7f3';
+    }
+    document.querySelectorAll('.nav-btn.active svg, .nav-btn.active span').forEach(el => {
+      if (!stealthMode) el.style.color = '';
+    });
+  }
+
+  // ======= STEALTH MODE =======
+  function toggleStealth() {
+    stealthMode = !stealthMode;
+    document.body.classList.toggle('stealth', stealthMode);
+    document.getElementById('stealthToggle').classList.toggle('on', stealthMode);
+    document.getElementById('stealthLabel').textContent = stealthMode ? 'STEALTH ON' : 'STEALTH OFF';
+    document.getElementById('stealthLabel').style.color = stealthMode ? '#888' : 'rgba(255,255,255,0.7)';
+    document.title = stealthMode ? 'UZ Study Planner — Academic Tools' : 'MASCOT Health | Student Portal';
+    updateNavColors();
+
+    // Update FAB color
+    document.getElementById('quickExit').style.background = stealthMode ? '#4a6fa5' : '#e53935';
+
+    // Update all primary buttons
+    document.querySelectorAll('.primary-btn').forEach(btn => {
+      btn.style.background = stealthMode ? '#4a6fa5' : '#0f4c35';
+    });
+  }
+
+  // ======= QUICK EXIT =======
+  function quickExit() {
+    // In production: window.location.replace('https://www.uz.ac.zw/');
+    alert('🚀 Quick Exit activated!\n\nIn production, this redirects instantly to uz.ac.zw\n(Browser history also cleared)');
+  }
+
+  // ======= ACCORDION =======
+  function toggleAccordion(header) {
+    const content = header.nextElementSibling;
+    const chevron = header.querySelector('.accordion-chevron');
+    const isOpen = content.classList.contains('open');
+
+    // Close all
+    document.querySelectorAll('.accordion-content.open').forEach(c => c.classList.remove('open'));
+    document.querySelectorAll('.accordion-chevron.open').forEach(c => c.classList.remove('open'));
+
+    if (!isOpen) {
+      content.classList.add('open');
+      chevron.classList.add('open');
+    }
+  }
+
+  // ======= INFO FILTER =======
+  function filterInfo() {
+    const query = document.getElementById('infoSearch').value.toLowerCase();
+    document.querySelectorAll('.info-item').forEach(item => {
+      const text = item.textContent.toLowerCase();
+      item.style.display = text.includes(query) ? 'block' : 'none';
+    });
+  }
+
+  function filterCategory(cat, btn) {
+    document.querySelectorAll('.chip').forEach(c => {
+      c.classList.remove('chip-filled');
+      c.classList.add('chip-outline');
+    });
+    btn.classList.remove('chip-outline');
+    btn.classList.add('chip-filled');
+
+    document.querySelectorAll('.info-item').forEach(item => {
+      if (cat === 'all') {
+        item.style.display = 'block';
+      } else {
+        const cats = item.getAttribute('data-cat') || '';
+        item.style.display = cats.includes(cat) ? 'block' : 'none';
+      }
+    });
+  }
+
+  // ======= DECISION HUB =======
+  function selectChoice(cardNum, value) {
+    hubAnswers[cardNum] = value;
+
+    // Update progress
+    document.getElementById('prog' + cardNum).style.background = '#0f4c35';
+
+    // Animate card away
+    const cards = document.querySelectorAll('.swipe-card');
+    const front = Array.from(cards).find(c => parseInt(c.dataset.card) === cardNum);
+    if (front) {
+      front.classList.add('swiping-right');
+      setTimeout(() => { front.style.display = 'none'; }, 350);
+    }
+
+    cardIndex++;
+
+    if (Object.keys(hubAnswers).length === 3) {
+      setTimeout(showActionPlan, 400);
+    }
+  }
+
+  function showActionPlan() {
+    document.getElementById('cardStack').style.display = 'none';
+    document.getElementById('actionPlan').style.display = 'block';
+
+    const concern = hubAnswers[2];
+    const privacy = hubAnswers[3];
+
+    let title = 'Comprehensive Protection Plan';
+    let items = [];
+
+    if (concern === 'hiv' || concern === 'both') {
+      items.push({ icon: '🛡️', text: 'Use condoms consistently — available free at UZ Clinic', tag: 'High priority' });
+      if (privacy !== 'critical') {
+        items.push({ icon: '💊', text: 'Consider PrEP — visit UZ Clinic for a test & prescription', tag: 'Recommended' });
+      }
+    }
+    if (concern === 'pregnancy' || concern === 'both') {
+      items.push({ icon: '🤰', text: 'Explore long-acting contraception (implant/IUD) at clinic', tag: 'Highly effective' });
+      items.push({ icon: '⏰', text: 'Know about Emergency Contraception — available within 72h', tag: 'Backup option' });
+    }
+    if (privacy === 'critical') {
+      items.push({ icon: '📦', text: 'Request commodities anonymously via this portal', tag: 'Private' });
+    }
+
+    document.getElementById('planTitle').textContent = title;
+    document.getElementById('planItems').innerHTML = items.map(i => `
+      <div style="display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.1);border-radius:10px;padding:10px;">
+        <span style="font-size:20px;">${i.icon}</span>
+        <div>
+          <div style="font-size:12px;color:#fff;line-height:1.4;">${i.text}</div>
+          <span style="background:rgba(255,255,255,0.2);color:#fff;font-size:10px;padding:2px 8px;border-radius:6px;margin-top:4px;display:inline-block;">${i.tag}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function resetHub() {
+    hubAnswers = {};
+    cardIndex = 1;
+    document.getElementById('cardStack').style.display = 'block';
+    document.getElementById('actionPlan').style.display = 'none';
+    document.querySelectorAll('.swipe-card').forEach((c, i) => {
+      c.style.display = 'flex';
+      c.classList.remove('swiping-left', 'swiping-right');
+    });
+    document.querySelectorAll('[id^=prog]').forEach(p => p.style.background = '#d0e8dc');
+  }
+
+  // Touch swipe for hub cards
+  let touchStartX = 0;
+  document.getElementById('cardStack').addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  document.getElementById('cardStack').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 60 && cardIndex <= 3) {
+      selectChoice(cardIndex, dx > 0 ? 'right' : 'left');
+    }
+  }, { passive: true });
+
+  // ======= PIN / REQUEST =======
+  function pinInput(val) {
+    if (val === 'bio') { unlockPortal(); return; }
+    if (pinCode.length < 4) {
+      pinCode += val;
+      updatePinDots();
+      if (pinCode.length === 4) {
+        setTimeout(() => {
+          if (pinCode === '1234') {
+            unlockPortal();
+          } else {
+            pinCode = '';
+            updatePinDots();
+            document.getElementById('pinDots').style.animation = 'shake 0.3s';
+            setTimeout(() => document.getElementById('pinDots').style.animation = '', 300);
+          }
+        }, 100);
+      }
+    }
+  }
+
+  function pinDelete() {
+    pinCode = pinCode.slice(0, -1);
+    updatePinDots();
+  }
+
+  function updatePinDots() {
+    document.querySelectorAll('.pin-dot').forEach((dot, i) => {
+      dot.classList.toggle('filled', i < pinCode.length);
+    });
+  }
+
+  function unlockPortal() {
+    document.getElementById('requestLock').style.display = 'none';
+    document.getElementById('requestContent').style.display = 'block';
+    pinCode = '';
+    updatePinDots();
+  }
+
+  function lockPortal() {
+    document.getElementById('requestLock').style.display = 'flex';
+    document.getElementById('requestContent').style.display = 'none';
+    pinCode = '';
+    updatePinDots();
+  }
+
+  function submitRequest() {
+    alert('✅ Request submitted anonymously!\n\nRef: #UZ-' + Math.floor(Math.random()*9000+1000) + '\nEstimated ready: 2-4 hours\n\nYou\'ll see the status tracker update.');
+  }
+
+  // ======= CHAT =======
+  const aiResponses = {
+    'prep': 'PrEP (Pre-Exposure Prophylaxis) is a daily pill that prevents HIV infection by up to 99% when taken consistently. It works by keeping the virus from establishing itself in your body. To start PrEP, you\'ll need an HIV test at a clinic first. Would you like to find the nearest clinic?',
+    'condom': 'Condoms are available for free at the UZ Main Campus Clinic, Seke North Outreach Point, and the Library Health Kiosk. They protect against both HIV and pregnancy. Would you like me to help you request some privately?',
+    'pep': 'PEP (Post-Exposure Prophylaxis) is emergency medication taken after a potential HIV exposure. You must start PEP within 72 hours (3 days) — the sooner the better. It\'s a 28-day course. Go to any clinic urgently if you think you need it.',
+    'default': 'That\'s a great question. I\'m connecting to the MASCOT knowledge base to find you accurate, evidence-based information. In the meantime, you can browse our Prevention Info section or visit a campus clinic for professional advice.'
+  };
+
+  function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage(text, 'user');
+    input.value = '';
+
+    setTimeout(() => {
+      addTypingIndicator();
+      setTimeout(() => {
+        removeTypingIndicator();
+        const lower = text.toLowerCase();
+        let response = aiResponses.default;
+        if (lower.includes('prep')) response = aiResponses['prep'];
+        else if (lower.includes('condom')) response = aiResponses['condom'];
+        else if (lower.includes('pep')) response = aiResponses['pep'];
+        addMessage(response, 'ai');
+      }, 1500);
+    }, 200);
+  }
+
+  function sendQuickReply(text) {
+    document.getElementById('chatInput').value = text;
+    sendMessage();
+  }
+
+  function addMessage(text, sender) {
+    const messages = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.style.display = 'flex';
+    div.style.alignItems = 'flex-end';
+    div.style.gap = '8px';
+
+    if (sender === 'user') {
+      div.style.justifyContent = 'flex-end';
+      div.innerHTML = `<div class="chat-bubble-user">${text}</div>`;
+    } else {
+      div.innerHTML = `
+        <div style="width:28px;height:28px;background:#0f4c35;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4"/></svg>
+        </div>
+        <div class="chat-bubble-ai">${text}</div>`;
+    }
+
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function addTypingIndicator() {
+    const messages = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.id = 'typingIndicator';
+    div.style.cssText = 'display:flex;align-items:flex-end;gap:8px;';
+    div.innerHTML = `
+      <div style="width:28px;height:28px;background:#0f4c35;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4"/></svg>
+      </div>
+      <div class="chat-bubble-ai" style="display:flex;gap:4px;align-items:center;padding:14px 16px;">
+        <span style="width:8px;height:8px;background:#9eb5a7;border-radius:50%;display:inline-block;animation:bounce 0.6s infinite alternate;"></span>
+        <span style="width:8px;height:8px;background:#9eb5a7;border-radius:50%;display:inline-block;animation:bounce 0.6s 0.2s infinite alternate;"></span>
+        <span style="width:8px;height:8px;background:#9eb5a7;border-radius:50%;display:inline-block;animation:bounce 0.6s 0.4s infinite alternate;"></span>
+      </div>`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+  }
+
+  // ======= PWA / SERVICE WORKER =======
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  window.addEventListener('online', () => document.body.classList.remove('offline'));
+  window.addEventListener('offline', () => document.body.classList.add('offline'));
+
+  // Initial setup
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!navigator.onLine) document.body.classList.add('offline');
+  });
+</script>
+
+<style>
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-6px)} }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%,60%{transform:translateX(-8px)}
+    40%,80%{transform:translateX(8px)}
+  }
+</style>
+
+</body>
+</html>
